@@ -19,6 +19,7 @@ const pages = [
   { path: '/writing/', title: 'Writing — Rajat Varma', description: 'Practical writing about reliable AI systems, independent verification, evidence-backed incident response and developer tooling.', type: 'website' },
   { path: '/writing/why-an-ai-agent-should-not-verify-its-own-repair/', title: 'Why an AI agent should not verify its own repair', description: 'Why generation and verification need different authority, evidence and failure modes.', type: 'article' },
   { path: '/writing/designing-an-evidence-backed-incident-workflow/', title: 'Designing an evidence-backed incident investigation workflow', description: 'A practical architecture for evidence, citations, approval, fail-closed repair policy and independent verification.', type: 'article' },
+  { path: '/writing/cutting-token-costs-in-incidentlab/', title: 'Cutting token costs in IncidentLab — Rajat Varma', description: 'How payload deduplication, structured telemetry compaction, focused source slicing and short evidence aliases cut IncidentLab token usage by 60–71% while keeping all seven sandbox checks passing.', type: 'article' },
 ]
 const person = { '@context': 'https://schema.org', '@type': 'Person', name: 'Rajat Varma', jobTitle: 'Senior Software Engineer', worksFor: { '@type': 'Organization', name: 'Microsoft' }, sameAs: ['https://github.com/rajat-blr', 'https://www.linkedin.com/in/rajatvarma2709'], knowsAbout: ['Backend systems', 'AI agent infrastructure', 'Observability', 'Developer tooling'] }
 const software = (name, url, category, operatingSystem) => ({ '@context': 'https://schema.org', '@type': 'SoftwareApplication', name, url, applicationCategory: category, operatingSystem, author: { '@type': 'Person', name: 'Rajat Varma' } })
@@ -26,7 +27,7 @@ const software = (name, url, category, operatingSystem) => ({ '@context': 'https
 for (const page of pages) {
   const canonical = `${siteUrl}${page.path}`
   const image = `${siteUrl}/images/og-card.png`
-  const schema = page.path === '/' ? person : page.path.includes('incidentlab') ? software('IncidentLab', canonical, 'DeveloperApplication', 'Web, Docker') : page.path.includes('agent-workbench') ? software('Agent Workbench', canonical, 'DeveloperApplication', 'macOS') : page.path === '/work/llm-gateway/' ? software('LLM Gateway', canonical, 'DeveloperApplication', 'Docker') : page.path === '/work/juniper/' ? software('Juniper', canonical, 'BusinessApplication', 'Web') : { '@context': 'https://schema.org', '@type': 'Article', headline: page.title, author: { '@type': 'Person', name: 'Rajat Varma' }, url: canonical }
+  const schema = page.path === '/' ? person : page.path === '/work/incidentlab/' ? software('IncidentLab', canonical, 'DeveloperApplication', 'Web, Docker') : page.path === '/work/agent-workbench/' ? software('Agent Workbench', canonical, 'DeveloperApplication', 'macOS') : page.path === '/work/llm-gateway/' ? software('LLM Gateway', canonical, 'DeveloperApplication', 'Docker') : page.path === '/work/juniper/' ? software('Juniper', canonical, 'BusinessApplication', 'Web') : { '@context': 'https://schema.org', '@type': 'Article', headline: page.title, author: { '@type': 'Person', name: 'Rajat Varma' }, url: canonical }
   const metadata = `
     <link rel="canonical" href="${canonical}" />
     <meta property="og:title" content="${page.title}" />

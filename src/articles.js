@@ -94,4 +94,67 @@ export const articles = {
       ]],
     ],
   },
+  'cutting-token-costs-in-incidentlab': {
+    title: 'Cutting token costs in IncidentLab',
+    dek: 'How payload deduplication, structured telemetry compaction, focused source slicing and short evidence aliases cut token usage by 60–71% while keeping all seven sandbox checks passing.',
+    category: 'Token efficiency',
+    benchmarkSectionIndex: 4,
+    benchmarks: [
+      {
+        caption: 'pool-exhaustion (gpt-5.4-mini · diagnosis-v2 · repair-v8)',
+        headers: ['Metric', 'Baseline', 'Phase 1+2', 'Phase 1+2+3', 'Total delta'],
+        rows: [
+          ['Diagnosis input tokens', '6,763', '1,647', '1,274', '-81.2%'],
+          ['Diagnosis output tokens', '1,585', '334', '290', '-81.7%'],
+          ['Diagnosis latency', '12,313 ms', '4,673 ms', '3,837 ms', '-68.8%'],
+          ['Repair input tokens', '5,875', '3,465', '2,496', '-57.5%'],
+          ['Repair output tokens', '427', '278', '149', '-65.1%'],
+          ['Repair latency', '3,742 ms', '3,905 ms', '1,908 ms', '-49.0%'],
+          ['Total tokens', '14,650', '5,724', '4,209', '-71.3%', true],
+          ['Estimated cost', '$0.018533', '$0.006588', '$0.004804', '-74.1%', true],
+          ['Sandbox checks', '7/7 PASS', '7/7 PASS', '7/7 PASS', 'Unchanged'],
+        ],
+      },
+      {
+        caption: 'mutation-response-cache (gpt-5.4-mini · diagnosis-v2 · repair-v8)',
+        headers: ['Metric', 'Baseline', 'Phase 1+2', 'Phase 1+2+3', 'Total delta'],
+        rows: [
+          ['Diagnosis input tokens', '5,516', '1,591', '1,235', '-77.6%'],
+          ['Diagnosis output tokens', '2,240', '639', '389', '-82.6%'],
+          ['Diagnosis latency', '16,545 ms', '5,357 ms', '4,126 ms', '-75.1%'],
+          ['Repair input tokens', '4,879', '2,904', '2,833', '-41.9%'],
+          ['Repair output tokens', '462', '449', '808 (with retry)', '+74.9%'],
+          ['Total tokens', '13,097', '5,583', '5,265', '-59.8%', true],
+          ['Estimated cost', '$0.019955', '$0.008268', '$0.008438', '-57.7%', true],
+          ['Sandbox checks', '7/7 PASS', '7/7 PASS', '7/7 PASS', 'Unchanged'],
+        ],
+      },
+    ],
+    sections: [
+      ['Measure against fixed verification, not prompt length alone', [
+        'In an incident workflow, making a prompt shorter is easy; keeping diagnosis quality and repair accuracy intact is the real constraint. In IncidentLab, every optimization was measured on the live Docker Compose stack using gpt-5.4-mini (diagnosis-v2 and repair-v8) with the same requirement: all seven mandatory Docker sandbox verification checks had to pass.',
+        'Across three incremental phases, total token usage fell by 71.3% on pool-exhaustion (14,650 to 4,209 tokens; $0.018533 to $0.004804, -74.1%) and by 59.8% on mutation-response-cache (13,097 to 5,265 tokens; $0.019955 to $0.008438, -57.7%). Diagnosis latency dropped by 68.8% and 75.1% respectively, without relaxing evidence grounding or fail-closed policy checks.',
+      ]],
+      ['Remove duplicate data before changing prompts', [
+        'The largest early wins came from inspecting what was actually serialized to the model rather than rewriting instructions. In repair requests, untrusted_repository_context carried both raw content and numbered_content—a line-numbered copy of the exact same file. The raw copy was only needed locally to construct the unified diff. Stripping content from the serialized OpenAI payload whenever numbered_content is present removed an entire duplicate source file from every repair call.',
+        'Redundant metadata was trimmed next. Instead of dumping the full approved hypothesis object (including UUIDs, schema_version, model_id, prompt_version, proposed_checks and citation arrays), repair payloads now send only {summary, mechanism, confidence}. Failing reproductions keep {statuses, responses, failure} and drop timestamps, request IDs and run IDs. On the diagnosis side, removing the duplicated allowed_evidence_ids list, omitting empty tool results or null validation feedback, and switching JSON serialization to compact separators cut serialization overhead across every call.',
+      ]],
+      ['Compact tool results and bound diagnosis outputs', [
+        'Follow-up telemetry queries were the biggest input sink. MAX_TOOL_RESULT_BYTES started at 32,000 bytes (~8,000 tokens), forwarding raw Jaeger, Loki and Prometheus JSON filled with noisy OpenTelemetry resource attributes and repetitive timestamps. Adding structured compaction reduced that cap to 4,000 bytes: fetch_trace keeps up to three traces and fifteen spans with operation names, durations and non-internal tags; search_logs extracts up to five Loki streams of twenty-five raw log lines; query_metric summarizes each Prometheus series as {metric, samples, first, last}.',
+        'Output size and extra reasoning rounds were bounded at the schema level. Dropping unused proposed_checks from the structured output schema, capping hypotheses at two (preferring one primary hypothesis unless genuinely ambiguous), bounding summary (240 characters), mechanism (600 characters) and max_output_tokens (1,000, down from 1,800) kept responses concise. Instructing the model to omit follow_up_queries when initial evidence summaries already pinpoint the failure mechanism avoided unnecessary round-two calls and double reasoning passes.',
+      ]],
+      ['Slice source context, shorten IDs and align prompt prefixes', [
+        'Even after deduplication, sending an entire source file for a localized defect wastes repair input tokens. Adding a focused source window slices a 35-line radius around each active scenario marker, merges overlapping ranges, preserves exact 1-based original line numbers and falls back to the full file if no markers match. On sample_service/app.py, that cut roughly 970 additional repair input tokens.',
+        'Three adapter-level changes closed the remaining gap. Repair generation switched to a single candidate by default (max_length=1, max_output_tokens=1,400), relying on the existing one-retry policy feedback loop if the first candidate is rejected. Verbose ev-<uuid> identifiers are now mapped deterministically to short aliases (E1, E2, …) at the OpenAI boundary and translated back to full UUIDs before validation, saving roughly 350–400 input tokens and 50–100 output tokens per diagnosis call. Finally, removing sort_keys=True and ordering JSON keys static-first, dynamic-last lets automatic prompt caching maximize shared prefix hits across multi-round calls and retries.',
+      ]],
+      ['What the live benchmarks actually showed', [
+        'Each phase was measured end to end on the live stack and recorded via the run model-usage endpoint. On pool-exhaustion, every phase reduced tokens, latency and estimated cost monotonically, with repair latency dropping 49.0% alongside the 74.1% cost reduction.',
+        'The mutation-response-cache scenario highlights an important trade-off. Diagnosis input and output tokens fell 77.6% and 82.6%, and diagnosis latency dropped 75.1%. In the Phase 3 run, however, single-candidate repair triggered a policy retry, raising repair output tokens from 449 to 808 and nudging total estimated cost slightly from $0.008268 to $0.008438 even as total tokens fell to 5,265. Single-candidate generation lowers cost on the happy path; the retry loop absorbs variance when a first patch is rejected.',
+      ]],
+      ['Keep token optimization repeatable', [
+        'Payload compaction and schema bounds are application code, not one-off prompt edits. Any future prompt or schema change in IncidentLab runs through static checks, diagnosis and repair unit tests, a worker rebuild and a live comparison of GET /runs/<run_id>/model-usage against the recorded baseline while requiring all seven mandatory sandbox checks to pass.',
+        'These measurements apply to the two implemented scenarios on gpt-5.4-mini. They show that eliminating duplicate payloads, compacting raw telemetry and slicing localized source context can cut token costs substantially without weakening verification—not that arbitrary production repositories will see the exact same percentages.',
+      ]],
+    ],
+  },
 }
