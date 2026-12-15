@@ -376,6 +376,21 @@ function EvalArchitecture(){return <figure className="system-graph eval-graph" r
 function WritingIndex() {
   return <><Header /><main id="top"><header className="page-hero section-shell"><h1>Writing</h1><p>Notes on agent evaluation, repair verification and incident workflows.</p></header><section className="writing-list section-shell" aria-label="Articles">{Object.entries(articles).map(([slug, article]) => <ArticleCard key={slug} slug={slug} title={article.title} description={article.dek} />)}</section></main><Footer /></>
 }
+function RichText({ text }) {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) return <strong key={i}><RichText text={part.slice(2, -2)} /></strong>
+    if (part.startsWith('`') && part.endsWith('`')) return <code key={i}>{part.slice(1, -1)}</code>
+    return part
+  })
+}
+function ArticleBlock({ block }) {
+  if (typeof block === 'string') return <p><RichText text={block} /></p>
+  return <div className="phase-block">
+    <div className="phase-heading">{block.phase && <span className="phase-tag">{block.phase}</span>}<h3>{block.heading}</h3></div>
+    <ul className="article-list">{block.items.map(item => <li key={item}><RichText text={item} /></li>)}</ul>
+  </div>
+}
 function BenchmarkTables({ benchmarks }) {
   return <div className="benchmark-tables">{benchmarks.map(({ caption, headers, rows }) => <div className="benchmark-table-wrap" key={caption}><table className="benchmark-table"><caption>{caption}</caption><thead><tr>{headers.map((header, i) => <th scope="col" key={header} className={i > 0 ? 'num' : undefined}>{header}</th>)}</tr></thead><tbody>{rows.map(([metric, baseline, p12, p123, delta, emphasize]) => <tr key={metric} className={emphasize ? 'benchmark-summary-row' : undefined}><th scope="row">{metric}</th><td className="num">{baseline}</td><td className="num">{p12}</td><td className="num">{p123}</td><td className="num benchmark-delta">{delta}</td></tr>)}</tbody></table></div>)}</div>
 }
@@ -386,7 +401,8 @@ function Article({ slug }) {
   return <><Header /><main id="top"><article className="longform section-shell">
     <a className="back-link" href="/writing/"><LuArrowLeft /> All writing</a>
     <header><p className="reading-byline">Rajat Varma · {bylineCategory}</p><h1>{article.title}</h1><p>{article.dek}</p></header>
-    {article.sections.map(([title, paragraphs], index) => <section key={title}><h2>{title}</h2>{paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}{index === 1 && <figure className="article-diagram">{article.evals ? <EvalArchitecture /> : <Architecture />}<figcaption>{article.evals ? 'Evaluation lifecycle: version the inputs, isolate each attempt and retain evidence before cleanup.' : 'IncidentLab: the model proposes a repair; workflow controls and the verifier govern execution and results.'}</figcaption></figure>}{article.benchmarks && index === article.benchmarkSectionIndex && <BenchmarkTables benchmarks={article.benchmarks} />}</section>)}
+    {article.highlights && <div className="metric-strip" aria-label="Headline benchmark results">{article.highlights.map(({ label, value, detail }) => <div className="metric-card" key={label}><span className="metric-label">{label}</span><strong className="metric-value">{value}</strong><span className="metric-detail">{detail}</span></div>)}</div>}
+    {article.sections.map(([title, blocks], index) => <section key={title}><h2>{title}</h2>{blocks.map((block, i) => <ArticleBlock key={typeof block === 'string' ? block : block.heading || i} block={block} />)}{index === 1 && <figure className="article-diagram">{article.evals ? <EvalArchitecture /> : <Architecture />}<figcaption>{article.evals ? 'Evaluation lifecycle: version the inputs, isolate each attempt and retain evidence before cleanup.' : 'IncidentLab: the model proposes a repair; workflow controls and the verifier govern execution and results.'}</figcaption></figure>}{article.benchmarks && index === article.benchmarkSectionIndex && <BenchmarkTables benchmarks={article.benchmarks} />}</section>)}
     <footer className="article-references"><h2>Implementation</h2><p>{article.evals ? <><a href="/work/agent-workbench/">Agent Workbench case study</a> · <a href="https://github.com/rajat-blr/agent-workbench#evals-lab" target="_blank" rel="noreferrer">Source and setup ↗</a></> : <><a href="/work/incidentlab/">IncidentLab case study</a> · <a href="https://github.com/rajat-blr/incidentlab" target="_blank" rel="noreferrer">Source ↗</a></>}</p></footer>
   </article></main><Footer /></>
 }

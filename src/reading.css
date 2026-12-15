@@ -27,7 +27,23 @@
 .longform .article-references h2 { font-size: 22px; font-weight: 600; line-height: 1.4; letter-spacing: -.02em; margin: 0 0 14px; }
 .case-study .case-prose p,
 .case-study .case-prose li,
-.longform > section p { font-size: 16px; font-weight: 400; line-height: 1.8; letter-spacing: 0; color: #3e473b; max-width: none; }
+.longform > section p,
+.longform .article-list li { font-size: 16px; font-weight: 400; line-height: 1.8; letter-spacing: 0; color: #3e473b; max-width: none; }
+.longform strong { font-weight: 600; color: #202921; }
+.longform code { font-family: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; padding: 1px 5px; border-radius: 3px; background: #eff3e9; border: 1px solid #dce3d2; color: #2d392a; }
+.metric-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 36px; }
+.metric-card { padding: 16px 18px; border: 1px solid #dce2d6; border-radius: 4px; background: #f8faf5; display: flex; flex-direction: column; gap: 4px; }
+.metric-label { font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: .06em; color: #5b6d49; }
+.metric-value { font-size: 28px; font-weight: 600; letter-spacing: -.03em; line-height: 1.15; color: #243022; font-variant-numeric: tabular-nums; }
+.metric-detail { font-size: 12px; line-height: 1.5; color: #596254; }
+.phase-block { margin: 20px 0; padding: 4px 0 4px 18px; border-left: 2px solid #c3d1b2; }
+.phase-block:last-child { margin-bottom: 0; }
+.phase-heading { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.phase-tag { font-family: 'Space Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: .06em; color: #4a6227; background: #e8efe0; padding: 2px 7px; border-radius: 3px; }
+.phase-heading h3 { font-size: 17px; font-weight: 600; letter-spacing: -.015em; line-height: 1.35; margin: 0; color: #222b23; }
+.article-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.article-list li { position: relative; padding-left: 16px; }
+.article-list li::before { content: ''; position: absolute; left: 0; top: 12px; width: 5px; height: 5px; border-radius: 50%; background: #7b9444; }
 .case-prose p,
 .longform > section p { margin: 0 0 16px; }
 .case-prose p:last-child,
@@ -110,4 +126,6 @@
   .benchmark-table td { padding: 8px 8px; }
   .benchmark-table thead th { font-size: 9px; }
   .benchmark-table tbody th { white-space: normal; }
+  .metric-strip { grid-template-columns: 1fr; }
+  .phase-block { padding-left: 14px; }
 }
