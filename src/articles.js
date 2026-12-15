@@ -176,4 +176,97 @@ export const articles = {
       ]],
     ],
   },
+  'taking-incidentlab-to-production': {
+    title: 'Taking IncidentLab to production',
+    dek: 'Blueprint for evolving IncidentLab from local scenarios into a production SRE triage and draft-PR copilot.',
+    category: 'Production architecture',
+    benchmarkSectionIndex: 2,
+    highlights: [
+      { label: 'OPERATING MODEL', value: 'Draft PR', detail: 'Human review & CI remain the merge gate' },
+      { label: 'ROLLOUT', value: '3 phases', detail: 'Shadow triage → revert PRs → scoped fixes' },
+      { label: 'LLM COST / INCIDENT', value: '~$0.005–0.009', detail: 'Full diagnosis + repair on gpt-5.4-mini' },
+    ],
+    benchmarks: [
+      {
+        caption: 'Recommended phased production rollout',
+        align: 'left',
+        headers: ['Phase', 'Scope', 'Risk', 'Value delivered'],
+        rows: [
+          ['Phase 1: Shadow Triage', 'Alert webhook → evidence collection → cited Slack diagnosis (no code edits).', 'Very low (read-only)', 'Immediate MTTR reduction; builds trust in citations and gap reporting.'],
+          ['Phase 2: Deploy Correlation', 'Correlate alerts with git diff prev..current; propose revert or flag-rollback draft PRs.', 'Low (human-reviewed PRs)', 'Fast mitigation for the most common class of production regressions.'],
+          ['Phase 3: Scoped Repairs', 'Bounded patch generation + microVM verification + draft PRs for fast (<2 min) test suites.', 'Medium (policy + microVM)', 'End-to-end verified fix drafts for recurring or localized bugs.'],
+        ],
+      },
+    ],
+    sections: [
+      ['Target operating model', [
+        'IncidentLab should **not** be positioned as an autonomous bot that merges or deploys code. Its target role is an **evidence-backed incident triage and draft-PR copilot**: trigger on real alerts, collect immutable telemetry within bounded budgets, post cited diagnoses in Slack and open sandbox-verified **draft PRs** for normal human review.',
+        'The core primitives—durable Temporal workflows, hash-verified artifacts, deterministic repair policy, explicit approval checkpoints and a separate privileged verifier—already match this operating model.',
+      ]],
+      ['Six architectural shifts for production', [
+        {
+          phase: 'SHIFT 01',
+          heading: 'Replace fixture replay with alert ingestion',
+          items: [
+            '**Signed webhooks:** Replace local fault fixtures (`sample_service/`) with Alertmanager, PagerDuty, Datadog or Sentry ingestion, normalizing `{service, environment, alert_name, alert_window_start, alert_window_end, trace_ids, deployed_commit_sha}`.',
+            '**Alert storm deduplication:** Derive the Temporal workflow `idempotency_key` from `(alert_fingerprint, service, time_bucket)` so bursts do not spawn duplicate runs.',
+          ],
+        },
+        {
+          phase: 'SHIFT 02',
+          heading: 'Connect production observability backends',
+          items: [
+            '**Read-only scoped access:** Point collectors at Tempo/Jaeger, Prometheus/Mimir/Thanos and Loki/Datadog/Elastic using tenant-scoped service tokens.',
+            '**Bounded queries & explicit gaps:** Always filter by `service`, `cluster`/`env` and `alert_window` under strict timeouts and byte limits (`MAX_TOOL_RESULT_BYTES`), recording `kind="gap"` evidence when backends are slow or rate-limited.',
+          ],
+        },
+        {
+          phase: 'SHIFT 03',
+          heading: 'Service catalog & deploy-diff context',
+          items: [
+            '**Registry-backed routing:** Replace hardcoded paths with Backstage or versioned YAML mapping `service -> repository_url + default_branch + test_command + owner_team`.',
+            '**High-signal context assembly:** Pull bounded context from recent deploy diffs (`git diff prev..current`), ±35-line stack-trace/failing-span windows and recent config or feature-flag flips.',
+          ],
+        },
+        {
+          phase: 'SHIFT 04',
+          heading: 'MicroVM isolation & target-repo CI',
+          items: [
+            '**Stronger sandbox boundary:** Move from shared-kernel Docker to **Firecracker, Kata Containers or gVisor microVMs** (or ephemeral isolated GitHub Actions / Buildkite runners) for arbitrary multi-language repos.',
+            '**Repo-owned checks:** Execute the target repo’s deterministic CI checks (build, lint, unit tests, optional scrubbed regression test) and never let model output modify verification commands, CI configs or lockfiles.',
+          ],
+        },
+        {
+          phase: 'SHIFT 05',
+          heading: 'Enterprise auth, RBAC & DLP',
+          items: [
+            '**Identity & permissions:** Put OIDC/SSO (Okta, Google Workspace, GitHub Enterprise) in front of the API/UI, derive `actor` strictly from verified JWT claims and scope approvals to the owning team.',
+            '**Data redaction & privacy:** Scrub PII and secrets (Presidio + TruffleHog/Gitleaks patterns) before LLM calls and route adapters to private VPC/enterprise endpoints (Azure OpenAI, Vertex AI, Bedrock) with zero data retention.',
+          ],
+        },
+        {
+          phase: 'SHIFT 06',
+          heading: 'Slack, incident trackers & GitHub draft PRs',
+          items: [
+            '**Meet engineers in Slack:** Post cited diagnoses, evidence links and signed **Approve Repair / Reject** buttons directly into the incident channel, linked to Jira, Incident.io or PagerDuty timelines.',
+            '**Draft PRs with normal gates:** On approval and verified sandbox pass, open a **draft PR** with citations and check logs, keeping `CODEOWNERS` review and repository CI as the merge gate.',
+          ],
+        },
+      ]],
+      ['Recommended phased rollout', [
+        'Start read-only so on-call engineers can validate citation quality and gap reporting before enabling automated draft PRs.',
+      ]],
+      ['Key metrics to track', [
+        {
+          items: [
+            '**Diagnosis usefulness rate:** % of Slack triage posts marked helpful by on-call engineers.',
+            '**Citation integrity & gap rate:** % of citations resolving to verified artifacts and % of runs with telemetry gaps (exposes observability blind spots).',
+            '**Time to first hypothesis:** Seconds from alert fire to posted Slack diagnosis (**target: <30s**).',
+            '**Verified draft-PR acceptance rate:** % of verified draft PRs merged (with or without minor edits) vs. closed.',
+            '**Cost per incident:** Total LLM + sandbox compute cost per alert (Phase 1–3 token baseline: **~$0.005–$0.009** per full diagnosis + repair on `gpt-5.4-mini`).',
+          ],
+        },
+      ]],
+    ],
+  },
 }

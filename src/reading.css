@@ -102,6 +102,9 @@
 .benchmark-table .benchmark-delta { font-weight: 600; color: #4a6227; }
 .benchmark-table .benchmark-summary-row th,
 .benchmark-table .benchmark-summary-row td { font-weight: 600; background: #f5f7f1; }
+.benchmark-table-prose th,
+.benchmark-table-prose td { white-space: normal; vertical-align: top; }
+.benchmark-table-prose tbody th { font-weight: 600; color: #222b23; min-width: 140px; }
 .page-hero.section-shell { padding-top: 56px; padding-bottom: 32px; }
 .writing-list.section-shell { display: block; padding-bottom: 80px; }
 .writing-list .article-card { min-height: 0; padding: 24px 0; border: 0; border-top: 1px solid #dce2d6; }

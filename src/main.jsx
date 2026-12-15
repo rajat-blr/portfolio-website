@@ -102,6 +102,7 @@ function ArticleCard({ slug, title, description }) {
     'why-an-ai-agent-should-not-verify-its-own-repair': ['02', 'VERIFICATION'],
     'designing-an-evidence-backed-incident-workflow': ['03', 'SYSTEM DESIGN'],
     'cutting-token-costs-in-incidentlab': ['04', 'TOKEN EFFICIENCY'],
+    'taking-incidentlab-to-production': ['05', 'PRODUCTION'],
   }
   const [number, topic] = topics[slug] || ['', 'AI RELIABILITY']
   return <article className="article-card"><div className="article-card-meta"><span>{topic}</span><span aria-hidden="true">{number}</span></div><h3><a href={`/writing/${slug}/`}>{title}</a></h3><p>{description}</p><a className="underlined-link" href={`/writing/${slug}/`}>Read article <Arrow /></a></article> }
@@ -131,7 +132,7 @@ function Home() {
       {title:'AI Agent Infrastructure', icon:LuBot, skills:['Evals','LLMOps','Sandboxing','Guardrails']},
       {title:'Data & Messaging', icon:LuDatabase, skills:['Redis','Kafka']},
     ].map(({title,icon:Icon,skills},i)=><article className={`expertise-card toolkit-card${i===3?' expertise-card-accent':''}`} key={title}><div className="toolkit-card-top"><span className="skill-symbol" aria-hidden="true"><Icon /></span><span className="card-index">0{i+1}</span></div><h3>{title}</h3><div className="skill-tags">{skills.map(skill=><span key={skill}>{skill}</span>)}</div></article>)}</div></section>
-    <section id="writing" className="writing-preview section-shell" aria-labelledby="writing-heading"><div className="section-kicker"><span className="kicker-number">04</span><span>WRITING</span></div><div className="section-heading-row"><h2 id="writing-heading">Notes from the work<span className="period">.</span></h2><a className="underlined-link" href="/writing/">View all writing <Arrow /></a></div><div className="article-grid"><ArticleCard slug="why-agent-evals-matter" title="Why agent evals matter" description="Measure task outcomes, catch regressions and compare agent configurations with evidence." /><ArticleCard slug="why-an-ai-agent-should-not-verify-its-own-repair" title="Why an AI agent should not verify its own repair" description="Generation and verification fail differently. The architecture should acknowledge that." /><ArticleCard slug="designing-an-evidence-backed-incident-workflow" title="Designing an evidence-backed incident investigation workflow" description="A practical workflow for citations, approval, fail-closed policy and independent checks." /><ArticleCard slug="cutting-token-costs-in-incidentlab" title="Cutting token costs in IncidentLab" description="Payload deduplication, structured telemetry compaction, source slicing and short evidence aliases cut token usage by 60–71%." /></div></section>
+    <section id="writing" className="writing-preview section-shell" aria-labelledby="writing-heading"><div className="section-kicker"><span className="kicker-number">04</span><span>WRITING</span></div><div className="section-heading-row"><h2 id="writing-heading">Notes from the work<span className="period">.</span></h2><a className="underlined-link" href="/writing/">View all writing <Arrow /></a></div><div className="article-grid"><ArticleCard slug="why-agent-evals-matter" title="Why agent evals matter" description="Measure task outcomes, catch regressions and compare agent configurations with evidence." /><ArticleCard slug="why-an-ai-agent-should-not-verify-its-own-repair" title="Why an AI agent should not verify its own repair" description="Generation and verification fail differently. The architecture should acknowledge that." /><ArticleCard slug="designing-an-evidence-backed-incident-workflow" title="Designing an evidence-backed incident investigation workflow" description="A practical workflow for citations, approval, fail-closed policy and independent checks." /><ArticleCard slug="cutting-token-costs-in-incidentlab" title="Cutting token costs in IncidentLab" description="Payload deduplication, structured telemetry compaction, source slicing and short evidence aliases cut token usage by 60–71%." /><ArticleCard slug="taking-incidentlab-to-production" title="Taking IncidentLab to production" description="Six architectural shifts, a three-phase rollout and production metrics for an SRE triage and draft-PR copilot." /></div></section>
     <Contact />
   </main><Footer /></>
 }
@@ -386,13 +387,21 @@ function RichText({ text }) {
 }
 function ArticleBlock({ block }) {
   if (typeof block === 'string') return <p><RichText text={block} /></p>
+  if (!block.heading && !block.phase) return <ul className="article-list">{block.items.map(item => <li key={item}><RichText text={item} /></li>)}</ul>
   return <div className="phase-block">
     <div className="phase-heading">{block.phase && <span className="phase-tag">{block.phase}</span>}<h3>{block.heading}</h3></div>
     <ul className="article-list">{block.items.map(item => <li key={item}><RichText text={item} /></li>)}</ul>
   </div>
 }
 function BenchmarkTables({ benchmarks }) {
-  return <div className="benchmark-tables">{benchmarks.map(({ caption, headers, rows }) => <div className="benchmark-table-wrap" key={caption}><table className="benchmark-table"><caption>{caption}</caption><thead><tr>{headers.map((header, i) => <th scope="col" key={header} className={i > 0 ? 'num' : undefined}>{header}</th>)}</tr></thead><tbody>{rows.map(([metric, baseline, p12, p123, delta, emphasize]) => <tr key={metric} className={emphasize ? 'benchmark-summary-row' : undefined}><th scope="row">{metric}</th><td className="num">{baseline}</td><td className="num">{p12}</td><td className="num">{p123}</td><td className="num benchmark-delta">{delta}</td></tr>)}</tbody></table></div>)}</div>
+  return <div className="benchmark-tables">{benchmarks.map(({ caption, headers, rows, align }) => {
+    const prose = align === 'left'
+    return <div className="benchmark-table-wrap" key={caption}><table className={`benchmark-table${prose ? ' benchmark-table-prose' : ''}`}><caption>{caption}</caption><thead><tr>{headers.map((header, i) => <th scope="col" key={header} className={!prose && i > 0 ? 'num' : undefined}>{header}</th>)}</tr></thead><tbody>{rows.map(row => {
+      const emphasize = !prose && row.length > headers.length && row[headers.length]
+      const cells = row.slice(0, headers.length)
+      return <tr key={cells[0]} className={emphasize ? 'benchmark-summary-row' : undefined}><th scope="row">{cells[0]}</th>{cells.slice(1).map((cell, i) => <td key={i} className={!prose ? (i === cells.length - 2 ? 'num benchmark-delta' : 'num') : undefined}>{cell}</td>)}</tr>
+    })}</tbody></table></div>
+  })}</div>
 }
 function Article({ slug }) {
   const article = articles[slug]
